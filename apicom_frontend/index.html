@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apicom Inventario</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background-color: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      width: 400px;
+    }
+    h2 {
+      text-align: center;
+      color: #0056b3;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #0056b3;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #003d82;
+    }
+    #productos {
+      display: none;
+    }
+    table {
+      width: 100%;
+      margin-top: 15px;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- LOGIN -->
+    <div id="login">
+      <h2>Iniciar sesión</h2>
+      <input type="text" id="username" placeholder="Usuario" required>
+      <input type="password" id="password" placeholder="Contraseña" required>
+      <button onclick="login()">Ingresar</button>
+    </div>
+
+    <!-- PRODUCTOS -->
+    <div id="productos">
+      <h2>Gestión de Productos</h2>
+
+      <form onsubmit="event.preventDefault(); agregarProducto();">
+        <label>Nombre:</label>
+        <input type="text" id="name" required>
+
+        <label>Descripción:</label>
+        <input type="text" id="description" required>
+
+        <label>Cantidad:</label>
+        <input type="number" id="quantity" required>
+
+        <button type="submit">Agregar Producto</button>
+      </form>
+
+      <h3>📦 Productos Registrados</h3>
+      <table id="tablaProductos">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Descripción</th>
+            <th>Cantidad</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <hr>
+      <button onclick="cerrarSesion()">Cerrar sesión</button>
+    </div>
+  </div>
+
+  <script>
+    let token = '';
+
+    async function login() {
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+
+      const response = await fetch('http://localhost/apicom/api/auth.php?action=login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+
+      const data = await response.json();
+
+      if (data.token) {
+        token = data.token;
+        alert("Inicio de sesión exitoso ✅");
+        document.getElementById("login").style.display = "none";
+        document.getElementById("productos").style.display = "block";
+        cargarProductos();
+      } else {
+        alert("Credenciales incorrectas ❌");
+      }
+    }
+
+    async function agregarProducto() {
+      const name = document.getElementById('name').value;
+      const description = document.getElementById('description').value;
+      const quantity = document.getElementById('quantity').value;
+
+      const formData = new FormData();
+      formData.append('name', name);
+      formData.append('description', description);
+      formData.append('quantity', quantity);
+
+      const response = await fetch('http://localhost/apicom/api/products.php', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token },
+        body: formData
+      });
+
+      const data = await response.json();
+      if (data.ok) {
+        alert("✅ Producto registrado correctamente");
+        document.querySelector('form').reset();
+        cargarProductos();
+      } else {
+        alert("⚠️ Error al registrar el producto");
+      }
+    }
+
+    async function cargarProductos() {
+      const response = await fetch('http://localhost/apicom/api/products.php', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+
+      const data = await response.json();
+      const tbody = document.querySelector('#tablaProductos tbody');
+      tbody.innerHTML = '';
+
+      data.forEach(p => {
+        const row = document.createElement('tr');
+        row.innerHTML = `<td>${p.id}</td><td>${p.name}</td><td>${p.description}</td><td>${p.quantity}</td>`;
+        tbody.appendChild(row);
+      });
+    }
+
+    function cerrarSesion() {
+      token = '';
+      document.getElementById("productos").style.display = "none";
+      document.getElementById("login").style.display = "block";
+    }
+  </script>
+</body>
+</html>
